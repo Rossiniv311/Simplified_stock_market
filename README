@@ -1,0 +1,159 @@
+# Simplified stock market service
+
+## Description:
+This project implements a simplified stock market system where users own wallets with stocks and a single central bank acts as the only liquidity provider.
+The application exposes a REST API and keeps all data in memory during runtime.
+
+
+## Assumptions and Simplifications 
+
+The following assumptions were made:
+- the price of every stock is equal to 1,
+- wallet balances are not tracked,
+- there is no order book or market matching,
+- buy and sell operations are executed immediately, 
+- the bank is the only entity that buys and sells stocks,
+- after application startup:
+    - no wallets exist, 
+    - the bank has no stocks
+- all application state is kept in memory
+
+
+## Technologies
+
+- Node.js (LTS)
+- TypeScript
+- Express
+
+The application is platform-independent and can run on:
+- Windows, Linux, macOS
+- x64 and arm64
+
+
+## Running the application
+
+### Requirements:
+- Node.js (LTS)
+- npm
+
+### Install dependencies:
+npm install
+
+Start application:
+- Windows:
+    $env:PORT=3000; npm run dev
+
+- Linux / macOS:
+    PORT=3000 npm run dev
+
+The service will be available at:
+http://localhost:3000
+
+
+## API endpoints
+
+### Wallet operations:
+- Buy or sell stocks
+
+    POST /wallets/{wallet_id}/stocks/{stock_name}
+
+    Request body for buy:
+        {"type": "buy"}
+
+    Request body for sell:
+        {"type": "sell"}
+
+    Behavior:
+    - the wallet is automatically created on the first buy operation 
+    - bank and wallet stock quantities are updated
+    - possible responses:
+        - 200 - operation successful
+        - 400 - invalid operation 
+        - 404 - stock does not exist in the bank
+        
+- Get wallet state
+
+    GET /wallets/{wallet_id}
+
+    Example response:
+    {
+        "id": "wallet1",
+        "stocks": [
+            {"name": "ABC", "quantity": 2}
+        ]
+    }
+
+    If the wallet does not exist an empty wallet is returned.
+
+- Get stock quantity in wallet
+
+    GET /wallets/{wallet_id}/stocks/{stock_name}
+
+    Example response:
+    0
+
+    The endpoint always returns a single number.
+    If the wallet or stock does not exist the value is 0.
+
+### Bank operations
+
+- Get bank state
+
+    GET /stocks
+
+    Example response:
+    {
+        "stocks": [
+            {"name": "ABC", "quantity": 10}
+        ]
+    }
+
+- Set bank state
+
+    POST /stocks
+
+    Request body:
+    {
+        "stocks": [
+            { "name": "ABC", "quantity": 10 },
+            { "name": "XYZ", "quantity": 0 }
+        ]
+    }
+
+    This endpoint replaces the entire bank state.
+
+### Audit log
+- Get audit log
+
+    GET /log
+
+    Example response:
+    {
+        "log": [
+            { "type": "buy", "wallet_id": "wallet1", "stock_name": "ABC" },
+            { "type": "sell", "wallet_id": "wallet1", "stock_name": "ABC" }
+        ]
+    }
+
+    Only successful buy and sell operations are logged in the order they occurred.
+
+### Chaos testing
+- Kill current instance
+
+    POST /chaos
+
+    This endpoint terminates the currently running instance of the application. It is intended for simulating failures and testing high-availability setups.
+
+
+## High Availability 
+
+The application does not store persistent state and each instance runs independently. High availability can be achieved by running multiple instances.
+Calling /chaos only terminates the current instance and does not affect others.
+
+
+## Docker
+
+Docker is available in the target environment. 
+The application does not require Docker to run and can be started directly using Node.js.
+However the codebase is fully compatible with containerized environments and can be Dockerized if needed.
+
